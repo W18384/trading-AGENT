@@ -1,0 +1,70 @@
+# ==============================================================================
+# Git Ignore - trading-AGENT
+# 保护个人敏感数据与环境私密性
+# ==============================================================================
+
+# 1. 敏感环境配置与密钥 (CRITICAL: 严防 API Key 泄露)
+.env
+.env.*
+*.env
+backend/.env
+backend/.env.*
+.env.local
+.env.production
+
+# 2. 用户本地数据与模拟交易个人资产
+backend/data/*.json
+!backend/data/.gitkeep
+backend/shadow_portfolio.json
+backend/data/paper_portfolio.json
+backend/data/paper_trading_data.json
+backend/data/llm_config.json
+data/*.json
+!data/.gitkeep
+*.sqlite
+*.db
+
+# 3. Python 虚拟环境与编译缓存
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyd
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# 4. Node.js 前端依赖与打包产物
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.npm
+.yarn
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 5. 系统与 IDE 配置
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# 6. 本地临时测试与运行日志
+scratch/
+logs/
+*.log
+.system_generated/
+test_results.json

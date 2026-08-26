@@ -1,0 +1,30 @@
+# ==============================================================================
+# trading-AGENT Docker Compose 编排文件
+# 一键启动：docker-compose up -d --build
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  trading-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trading-agent
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - TZ=Asia/Shanghai
+      - LLM_MODEL=qwen-max
+      - OPENAI_API_BASE=https://dashscope.aliyuncs.com/compatible-mode/v1
+    volumes:
+      # 持久化存储本地配置与模拟盘资产
+      - ./backend/data:/app/backend/data
+      # 可选挂载环境配置文件
+      - ./.env:/app/.env:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/config"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

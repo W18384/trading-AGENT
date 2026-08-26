@@ -1,0 +1,196 @@
+/* ==========================================================================
+   trading-AGENT Vue 3 Modern Theme Styles
+   ========================================================================== */
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+
+:root {
+    --bg-base: #f1f5f9;
+    --bg-card: rgba(255, 255, 255, 0.92);
+    --bg-card-sub: #f8fafc;
+    --bg-input: #ffffff;
+    --border-color: #e2e8f0;
+    --border-card: rgba(226, 232, 240, 0.8);
+    
+    --text-main: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    
+    --stock-up: #eb3323;       /* A股/港股 经典红 (涨) */
+    --stock-down: #059669;     /* A股/港股 经典绿 (跌) */
+    --stock-flat: #64748b;
+    
+    --accent-blue: #2563eb;
+    --accent-cyan: #0284c7;
+    --accent-purple: #7c3aed;
+    --accent-amber: #d97706;
+    
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+
+    --font-main: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, Monaco, monospace;
+}
+
+body.dark-theme {
+    --bg-base: #090d16;
+    --bg-card: rgba(15, 23, 42, 0.88);
+    --bg-card-sub: #111c30;
+    --bg-input: #0f172a;
+    --border-color: #1e293b;
+    --border-card: rgba(30, 41, 59, 0.8);
+    
+    --text-main: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #64748b;
+    
+    --stock-up: #f87171;
+    --stock-down: #34d399;
+    --stock-flat: #94a3b8;
+    
+    --accent-blue: #3b82f6;
+    --accent-cyan: #38bdf8;
+    --accent-purple: #a855f7;
+    --accent-amber: #fbbf24;
+    
+    --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-main);
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.font-mono {
+    font-family: var(--font-mono);
+}
+
+.text-red { color: var(--stock-up) !important; }
+.text-green { color: var(--stock-down) !important; }
+.text-cyan { color: var(--accent-cyan) !important; }
+.text-amber { color: var(--accent-amber) !important; }
+.text-purple { color: var(--accent-purple) !important; }
+.text-muted { color: var(--text-muted) !important; }
+
+/* 玻璃拟物卡片 */
+.glass-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+    box-shadow: var(--shadow-glass);
+}
+
+/* 按钮基础样式 */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    user-select: none;
+    white-space: nowrap;
+    outline: none;
+}
+
+.btn-primary {
+    background: var(--accent-blue);
+    color: #ffffff;
+}
+.btn-primary:hover {
+    background: #1d4ed8;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.btn-outline {
+    background: transparent;
+    border-color: var(--border-color);
+    color: var(--text-main);
+}
+.btn-outline:hover {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: var(--text-muted);
+}
+
+.btn-warning {
+    background: var(--accent-amber);
+    color: #ffffff;
+}
+.btn-warning:hover {
+    background: #b45309;
+}
+
+.btn-danger {
+    background: var(--stock-up);
+    color: #ffffff;
+}
+.btn-danger:hover {
+    background: #dc2626;
+}
+
+.btn-sm {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.btn-xs {
+    padding: 2px 6px;
+    font-size: 11px;
+    border-radius: 4px;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.5);
+}
+
+/* 模态弹窗全局遮罩 */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.98); }
+    to { opacity: 1; transform: scale(1); }
+}

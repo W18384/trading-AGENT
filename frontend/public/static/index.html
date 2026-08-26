@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>trading-AGENT | Vibe-Trading 量化终端与 AI 智能投研助手</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Marked.js 用于 Markdown 渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Chart.js 图表引擎 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css?v=2.3.0">
+    <link rel="stylesheet" href="/static/css/paper_trading.css?v=2.3.0">
+</head>
+<body class="dark-theme">
+    <div class="chat-app-layout">
+        <!-- 左侧侧边栏 (Sidebar) -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-chart-line logo-icon text-cyan"></i>
+                    <div class="brand-text">
+                        <span class="brand-title">trading-AGENT</span>
+                        <span class="brand-sub">AI 量化投研终端</span>
+                    </div>
+                </div>
+                <button class="btn-new-chat" onclick="createNewChat()" title="开启新投研对话">
+                    <i class="fa-solid fa-plus"></i> 新对话
+                </button>
+            </div>
+
+            <!-- 我的自选股票速查 -->
+            <div class="preset-section">
+                <div class="preset-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fa-solid fa-star text-amber"></i> 我的自选股票速查</span>
+                    <button type="button" class="btn-xs" style="background: rgba(2, 132, 199, 0.1); border: 1px solid rgba(2, 132, 199, 0.3); border-radius: 4px; color: #0284c7; padding: 2px 7px; font-size: 11px; cursor: pointer; font-weight: 600;" onclick="openAddWatchlistPrompt()" title="输入股票代码快速添加自选">
+                        <i class="fa-solid fa-plus"></i> 添加
+                    </button>
+                </div>
+                <div class="preset-list" id="sidebar-watchlist-list">
+                    <!-- 由 WatchlistManager JS 动态渲染实时行情卡片 -->
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="btn btn-outline btn-block" onclick="openMcpModal()">
+                    <i class="fa-solid fa-plug text-cyan"></i> MCP 协议插件中心
+                </button>
+                <button class="btn btn-outline btn-block mt-8" onclick="openSettingsModal()">
+                    <i class="fa-solid fa-sliders"></i> API 密钥设置
+                </button>
+            </div>
+        </aside>
+
+        <!-- 右侧主工作区 (Main Quant Workspace) -->
+        <main class="chat-main">
+            <!-- 顶栏与全屏视图模式切换器 (View Mode Switcher) -->
+            <header class="chat-header">
+                <div class="chat-title">
+                    <i class="fa-solid fa-chart-candlestick text-cyan glow-icon"></i>
+                    <div>
+                        <h2>AI 量化投研智能助手</h2>
+                        <div class="header-tags">
+                            <span class="status-badge mcp"><i class="fa-solid fa-bolt text-cyan"></i> FastMCP 2.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 导航模式切换器 -->
+                <div class="view-mode-toggle">
+                    <button class="btn btn-sm btn-primary" id="mode-chat-btn" onclick="switchViewMode('chat')">
+                        <i class="fa-solid fa-comments"></i> 投研对话流
+                    </button>
+                    <button class="btn btn-sm btn-outline" id="mode-vibe-btn" onclick="switchViewMode('vibe')">
+                        <i class="fa-solid fa-chart-pie text-cyan"></i> 📊 量化因子大盘
+                    </button>
+                    <button class="btn btn-sm btn-outline" id="mode-shadow-btn" onclick="switchViewMode('shadow')">
+                        <i class="fa-solid fa-wallet text-amber"></i> 💼 影子模拟账户
+                    </button>
+                    <button class="btn btn-sm btn-outline sentinel-nav-btn" id="mode-sentinel-btn" onclick="openSentinelModal()" title="AI 实时盯盘与自动买卖点决策">
+                        <i class="fa-solid fa-tower-broadcast text-green"></i> 🤖 AI 实时盯盘
+                        <span class="sentinel-live-dot" id="sentinel-header-dot"></span>
+                    </button>
+                </div>
+
+                <!-- 主题切换与大模型选择器 -->
+                <div class="header-right-tools">
+                    <button class="btn-theme-toggle" id="theme-toggle-btn" onclick="toggleAppTheme()" title="切换亮白 / 夜间模式">
+                        <i class="fa-solid fa-sun" id="theme-icon"></i> <span id="theme-text">亮白版</span>
+                    </button>
+                    <div class="model-select-wrap">
+                        <i class="fa-solid fa-brain text-purple"></i>
+                        <select id="model-select">
+                            <option value="qwen-max" selected>通义千问 qwen-max</option>
+                            <option value="qwen-plus">通义千问 qwen-plus</option>
+                            <option value="deepseek-chat">DeepSeek-V3</option>
+                            <option value="gpt-4o">OpenAI GPT-4o</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 视图 1：标准 AI 投研对话流 -->
+            <div class="chat-messages" id="chat-messages">
+                <div class="message-row ai-row">
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="message-bubble glass-card">
+                        <div class="bubble-header">AI 智能选股助手</div>
+                        <div class="bubble-content">
+                            您好！我是基于 **LangGraph 多智能体协同** 与 **Vibe-Trading 量化因子引擎** 的 AI 投研系统。<br>
+                            👉 请直接输入股票名称或代码（如：*“帮我分析下 600519 贵州茅台”*、*“宁德时代 300750 深度诊断”* 或 *“NVDA”*）。<br>
+                            ⚡ 系统将为您秒级调取 **实时行情五档 + Vibe Alpha 因子雷达 + 60日策略量化回测**，并可一键启动 **6 大专家智能体全景投研**！
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 视图 2：Vibe 量化工作台全屏看板 (Quant Terminal) -->
+            <div class="vibe-quant-dashboard-view" id="vibe-quant-view" style="display: none;">
+                <!-- 顶部概要指标条 -->
+                <div class="vibe-top-bar glass-card">
+                    <div class="v-stock-title">
+                        <span class="v-name" id="vibe-active-name">贵州茅台</span>
+                        <span class="v-code" id="vibe-active-code">600519.SH</span>
+                        <span class="v-price text-red" id="vibe-active-price">¥1,436.50</span>
+                        <span class="v-pct text-red" id="vibe-active-pct">+1.16%</span>
+                    </div>
+                    <div class="v-quick-stats">
+                        <div class="qs-item"><span class="lbl">市盈率(PE):</span> <span class="val" id="vibe-qs-pe">21.8</span></div>
+                        <div class="qs-item"><span class="lbl">市净率(PB):</span> <span class="val" id="vibe-qs-pb">6.8</span></div>
+                        <div class="qs-item"><span class="lbl">总市值:</span> <span class="val" id="vibe-qs-mv">1.80万亿</span></div>
+                        <div class="qs-item"><span class="lbl">换手率:</span> <span class="val" id="vibe-qs-to">0.35%</span></div>
+                    </div>
+                    <button class="btn btn-sm btn-primary" onclick="launchAnalysisForActive()">
+                        <i class="fa-solid fa-bolt"></i> 启动全景 AI 研报
+                    </button>
+                </div>
+
+                <!-- 中间左右栅格看板 -->
+                <div class="vibe-dashboard-grid">
+                    <!-- 左列：K 线趋势与均线 -->
+                    <div class="vibe-panel-card glass-card">
+                        <div class="vibe-card-title">
+                            <span><i class="fa-solid fa-chart-line text-cyan"></i> 近期 K 线走势与 MA5 均线追踪</span>
+                            <span class="badge" id="vibe-stock-symbol-tag">600519 走势</span>
+                        </div>
+                        <div class="chart-container" style="position: relative; height: 260px; width: 100%;">
+                            <canvas id="vibeStockChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 右列：Alpha 因子雷达图与打分矩阵 -->
+                    <div class="vibe-panel-card glass-card">
+                        <div class="vibe-card-title">
+                            <span><i class="fa-solid fa-dharmachakra text-purple"></i> Vibe Alpha 因子雷达与多维矩阵</span>
+                            <span class="badge grade-badge" id="vibe-composite-grade">综合评分: 85 (Grade A)</span>
+                        </div>
+                        
+                        <div class="radar-and-bars-grid">
+                            <div class="radar-chart-box" style="position: relative; height: 250px; width: 250px;">
+                                <canvas id="vibeRadarChart"></canvas>
+                            </div>
+                            <div class="alpha-factor-matrix">
+                                <div class="factor-row">
+                                    <div class="factor-info"><span class="factor-name">📈 动量因子 (Momentum)</span><span class="factor-score" id="score-momentum">82</span></div>
+                                    <div class="progress-bar-bg"><div class="progress-bar-fill green" id="bar-momentum" style="width: 82%;"></div></div>
+                                </div>
+                                <div class="factor-row">
+                                    <div class="factor-info"><span class="factor-name">💎 估值因子 (Valuation)</span><span class="factor-score" id="score-valuation">75</span></div>
+                                    <div class="progress-bar-bg"><div class="progress-bar-fill cyan" id="bar-valuation" style="width: 75%;"></div></div>
+                                </div>
+                                <div class="factor-row">
+                                    <div class="factor-info"><span class="factor-name">🛡️ 质量基本面 (Quality)</span><span class="factor-score" id="score-quality">90</span></div>
+                                    <div class="progress-bar-bg"><div class="progress-bar-fill purple" id="bar-quality" style="width: 90%;"></div></div>
+                                </div>
+                                <div class="factor-row">
+                                    <div class="factor-info"><span class="factor-name">🌊 情绪资金面 (Sentiment)</span><span class="factor-score" id="score-sentiment">68</span></div>
+                                    <div class="progress-bar-bg"><div class="progress-bar-fill amber" id="bar-sentiment" style="width: 68%;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部：Vibe 量化策略回测绩效看板 -->
+                <div class="vibe-panel-card glass-card" style="margin-top: 16px;">
+                    <div class="vibe-card-title">
+                        <span><i class="fa-solid fa-award text-amber"></i> Vibe 60日策略量化回测绩效 (Backtest Metrics)</span>
+                        <span class="badge live"><i class="fa-solid fa-check"></i> AST 沙箱验证通过</span>
+                    </div>
+
+                    <div class="vibe-backtest-metrics-grid">
+                        <div class="b-metric-box">
+                            <span class="b-label">策略累计收益率</span>
+                            <span class="b-val text-red" id="bt-total-return">+24.5%</span>
+                        </div>
+                        <div class="b-metric-box">
+                            <span class="b-label">历史交易胜率</span>
+                            <span class="b-val text-cyan" id="bt-win-rate">72.0%</span>
+                        </div>
+                        <div class="b-metric-box">
+                            <span class="b-label">夏普比率 (Sharpe)</span>
+                            <span class="b-val text-purple" id="bt-sharpe">2.15</span>
+                        </div>
+                        <div class="b-metric-box">
+                            <span class="b-label">最大回撤 (Max DD)</span>
+                            <span class="b-val text-green" id="bt-max-dd">-6.4%</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-container" style="position: relative; height: 180px; width: 100%; margin-top: 14px;">
+                        <canvas id="vibePnlChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 视图 3：专业 A 股模拟交易盘与战绩追踪 (Paper Trading) -->
+            <div class="vibe-shadow-portfolio-view" id="vibe-shadow-view" style="display: none;">
+                <!-- 资产全景看板 -->
+                <div class="shadow-stats-grid">
+                    <div class="s-stat-card glass-card">
+                        <span class="s-lbl"><i class="fa-solid fa-vault text-cyan"></i> 模拟总资产 (Total Assets)</span>
+                        <span class="s-val text-cyan" id="shadow-total-assets">¥1,000,000.00</span>
+                    </div>
+                    <div class="s-stat-card glass-card">
+                        <span class="s-lbl"><i class="fa-solid fa-arrow-trend-up text-red"></i> 累计总收益 (Total PnL)</span>
+                        <span class="s-val text-red" id="shadow-total-pnl">¥0.00 (+0.00%)</span>
+                    </div>
+                    <div class="s-stat-card glass-card">
+                        <span class="s-lbl"><i class="fa-solid fa-wallet text-purple"></i> 可用资金 (Available Cash)</span>
+                        <span class="s-val text-purple" id="shadow-free-cash">¥1,000,000.00</span>
+                    </div>
+                    <div class="s-stat-card glass-card">
+                        <span class="s-lbl"><i class="fa-solid fa-chart-pie text-amber"></i> 持仓总市值 (Market Value)</span>
+                        <span class="s-val text-amber" id="shadow-market-val">¥0.00</span>
+                    </div>
+                </div>
+
+                <!-- 持仓与流水切换卡片 -->
+                <div class="vibe-panel-card glass-card" style="margin-top: 16px;">
+                    <div class="paper-actions-bar">
+                        <div class="paper-tabs-nav">
+                            <button class="active" id="btn-paper-tab-positions" onclick="PaperTrading.switchPortfolioTab('positions')">
+                                <i class="fa-solid fa-list-check"></i> 当前持仓明细
+                            </button>
+                            <button id="btn-paper-tab-tx" onclick="PaperTrading.switchPortfolioTab('transactions')">
+                                <i class="fa-solid fa-clock-rotate-left"></i> 历史成交流水
+                            </button>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-sm btn-outline" onclick="PaperTrading.openCapitalModal()">
+                                <i class="fa-solid fa-coins text-amber"></i> 本金设置 / 重置
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="PaperTrading.loadPaperTradingOverview()">
+                                <i class="fa-solid fa-arrows-rotate"></i> 刷新最新行情
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 1. 持仓表格 -->
+                    <div id="paper-positions-view" class="table-responsive">
+                        <table class="quant-table">
+                            <thead>
+                                <tr>
+                                    <th>股票标的</th>
+                                    <th>持仓股数 (可用)</th>
+                                    <th>成本均价</th>
+                                    <th>当前市价</th>
+                                    <th>持仓市值</th>
+                                    <th>浮动盈亏</th>
+                                    <th>交易操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shadow-positions-tbody">
+                                <!-- JS 动态注入 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 2. 成交流水表格 -->
+                    <div id="paper-transactions-view" class="table-responsive" style="display: none;">
+                        <table class="quant-table">
+                            <thead>
+                                <tr>
+                                    <th>成交时间</th>
+                                    <th>股票标的</th>
+                                    <th>买卖方向</th>
+                                    <th>成交均价</th>
+                                    <th>成交数量</th>
+                                    <th>成交金额</th>
+                                    <th>平仓盈亏</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shadow-transactions-tbody">
+                                <!-- JS 动态注入 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部输入框 (Chat Input Bar) -->
+            <div class="chat-input-area">
+                <div class="input-box-wrapper glass-card">
+                    <textarea id="chat-input" placeholder="输入股票名称、代码或投研问题 (Enter 发送, Shift+Enter 换行)..." rows="1"></textarea>
+                    <button class="btn-send" id="send-btn" title="发送消息">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="input-tip">💡 提示：输入如“600519”、“宁德时代”或“NVDA”，系统将自动唤起 Vibe 量化卡片并支持流式投研</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 专业分时/K线走势与筹码峰弹窗 (Pro Chart & Chip Distribution Modal) -->
+    <div class="modal-overlay" id="ths-chart-modal" style="display: none;">
+        <div class="modal-card glass-card ths-modal-card">
+            <!-- 头部：周期切换 Tabs、复权与筹码按钮 -->
+            <div class="ths-modal-header">
+                <div class="ths-stock-info">
+                    <span class="ths-name" id="ths-m-name">好想你</span>
+                    <span class="ths-code" id="ths-m-code">002582</span>
+                    <span class="badge" id="ths-m-market">A股</span>
+                </div>
+                <!-- 周期选择 Tabs -->
+                <div class="ths-period-tabs">
+                    <button class="ths-tab active" id="ths-tab-minute" onclick="switchThsPeriod('minute')">分时</button>
+                    <button class="ths-tab" id="ths-tab-daily" onclick="switchThsPeriod('daily')">日K</button>
+                    <button class="ths-tab" id="ths-tab-weekly" onclick="switchThsPeriod('weekly')">周K</button>
+                    <button class="ths-tab" id="ths-tab-monthly" onclick="switchThsPeriod('monthly')">月K</button>
+                    <button class="ths-tab" id="ths-tab-fiveday" onclick="switchThsPeriod('fiveday')">五日</button>
+                </div>
+                <div class="ths-header-actions">
+                    <span class="ths-action-pill text-muted">前复权</span>
+                    <button class="ths-chip-btn active" id="btn-toggle-chips" onclick="toggleChipPanel()">
+                        <i class="fa-solid fa-layer-group"></i> 筹码
+                    </button>
+                    <button class="btn-close" onclick="closeThsChartModal()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <!-- 次级指标条：分时显示均价最新价，K线显示均线数值 -->
+            <div class="ths-sub-bar" id="ths-sub-bar-minute">
+                <div class="ths-sub-item"><span class="lbl" id="ths-sub-time-label">2026/08/24 15:00</span></div>
+                <div class="ths-sub-item"><span class="lbl">均价:</span> <span class="val text-amber" id="ths-sub-avg">10.00</span></div>
+                <div class="ths-sub-item"><span class="lbl">最新:</span> <span class="val" id="ths-sub-latest">10.02</span></div>
+                <div class="ths-sub-item"><span class="val" id="ths-sub-change">-0.33</span></div>
+                <div class="ths-sub-item"><span class="val" id="ths-sub-pct">-3.19%</span></div>
+                <div class="ths-sub-item"><span class="lbl">昨收:</span> <span class="val text-muted" id="ths-sub-prev">10.35</span></div>
+                <div class="ths-sub-item"><span class="lbl">最高:</span> <span class="val text-red" id="ths-sub-high">10.28</span></div>
+                <div class="ths-sub-item"><span class="lbl">最低:</span> <span class="val text-green" id="ths-sub-low">9.88</span></div>
+            </div>
+
+            <div class="ths-sub-bar" id="ths-sub-bar-kline" style="display: none;">
+                <div class="ths-sub-item"><span class="lbl text-xueqiu" style="font-weight: 700;">MA均线 ▾</span></div>
+                <div class="ths-sub-item"><span class="lbl" id="ths-kline-type-label">日K</span></div>
+                <div class="ths-sub-item"><span class="lbl" style="color: #f97316;">MA5:</span> <span class="val" id="ths-ma5-val" style="color: #f97316;">10.24</span></div>
+                <div class="ths-sub-item"><span class="lbl" style="color: #2563eb;">MA10:</span> <span class="val" id="ths-ma10-val" style="color: #2563eb;">10.57</span></div>
+                <div class="ths-sub-item"><span class="lbl" style="color: #d946ef;">MA20:</span> <span class="val" id="ths-ma20-val" style="color: #d946ef;">9.83</span></div>
+                <div class="ths-sub-item"><span class="lbl" style="color: #dc2626;">MA30:</span> <span class="val" id="ths-ma30-val" style="color: #dc2626;">8.02</span></div>
+                <div class="ths-sub-item"><span class="lbl" style="color: #059669;">MA60:</span> <span class="val" id="ths-ma60-val" style="color: #059669;">7.65</span></div>
+            </div>
+
+            <!-- 主图与右侧筹码/五档盘口区域 -->
+            <div class="ths-modal-body">
+                <!-- 左侧图表区 (70%) -->
+                <div class="ths-left-chart-col">
+                    <!-- 1. 主图 (分时 / K线走势) -->
+                    <div class="ths-main-chart-wrap">
+                        <div class="ths-scale-legend-top">
+                            <span class="scale-item text-red" id="ths-scale-high">+4.54% 10.82</span>
+                            <span class="scale-item text-muted" id="ths-scale-mid">0.00% 10.35</span>
+                            <span class="scale-item text-green" id="ths-scale-low">-4.54% 9.88</span>
+                        </div>
+                        <div class="chart-box-relative" style="height: 220px; width: 100%;">
+                            <canvas id="thsCanvasMain"></canvas>
+                        </div>
+                        
+                        <!-- 悬浮时间轴缩放平移控制器 Pill -->
+                        <div class="ths-zoom-pill-controller" id="ths-zoom-controller">
+                            <button class="z-btn" onclick="thsZoomReset()" title="复位默认缩放"><i class="fa-solid fa-arrows-rotate"></i></button>
+                            <button class="z-btn" onclick="thsZoomIn()" title="放大K线 (缩小可视时间)"><i class="fa-solid fa-plus"></i></button>
+                            <button class="z-btn" onclick="thsZoomOut()" title="缩小K线 (扩大可视时间)"><i class="fa-solid fa-minus"></i></button>
+                            <button class="z-btn" onclick="thsPanLeft()" title="向左查看更早历史"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button class="z-btn" onclick="thsPanRight()" title="向右查看最新数据"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- 2. 成交量副图 (Volume Sub-chart) -->
+                    <div class="ths-vol-chart-wrap">
+                        <div class="ths-vol-header">
+                            <span class="v-title" id="ths-vol-title">成交量 ▾</span>
+                            <span class="v-meta" id="ths-vol-meta">
+                                量: <b id="ths-m-vol" class="text-green">618.6万</b>  
+                                <span style="color:#f59e0b;">M5: <b id="ths-m-volma5">514.0万</b></span>  
+                                <span style="color:#ef4444;">M10: <b id="ths-m-volma10">535.9万</b></span>  
+                                换手: <b id="ths-m-to">7.63%</b>
+                            </span>
+                        </div>
+                        <div class="chart-box-relative" style="height: 75px; width: 100%;">
+                            <canvas id="thsCanvasVolume"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 分时图固定时间轴标签栏 (09:30 开盘, 11:30 中午, 15:00 收盘) -->
+                    <div class="ths-minute-time-labels" id="ths-minute-time-labels">
+                        <span class="t-lbl start"><i class="fa-regular fa-clock text-green"></i> 09:30 开盘</span>
+                        <span class="t-lbl mid"><i class="fa-solid fa-pause text-amber"></i> 11:30 中午</span>
+                        <span class="t-lbl end"><i class="fa-solid fa-flag-checkered text-rose"></i> 15:00 收盘</span>
+                    </div>
+
+                    <!-- 3. MACD 指标副图 (MACD Sub-chart) -->
+                    <div class="ths-macd-chart-wrap" id="ths-macd-wrap">
+                        <div class="ths-vol-header">
+                            <span class="v-title text-cyan">MACD(12,26,9) ▾</span>
+                            <span class="v-meta">
+                                MACD: <b id="ths-macd-val" class="text-green">-0.36</b>  
+                                <span style="color:#f8fafc;">DIFF: <b id="ths-diff-val">+1.05</b></span>  
+                                <span style="color:#f59e0b;">DEA: <b id="ths-dea-val">+1.23</b></span>
+                            </span>
+                        </div>
+                        <div class="chart-box-relative" style="height: 65px; width: 100%;">
+                            <canvas id="thsCanvasMACD"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧盘口 / 逐笔 / 筹码峰 / 买卖点复盘 (30%) -->
+                <div class="ths-right-panel-col">
+                    <div class="ths-panel-switch">
+                        <button class="panel-tab active" id="btn-tab-chips" onclick="switchRightPanel('chips')">筹码分布</button>
+                        <button class="panel-tab" id="btn-tab-orderbook" onclick="switchRightPanel('orderbook')">买卖五档</button>
+                        <button class="panel-tab" id="btn-tab-ticks" onclick="switchRightPanel('ticks')">逐笔明细</button>
+                        <button class="panel-tab" id="btn-tab-trades" onclick="switchRightPanel('trades')">🎯 买卖点复盘</button>
+                    </div>
+
+                    <!-- 1. 筹码分布 (筹码峰 CYQ View) -->
+                    <div class="ths-chips-view" id="ths-chips-container">
+                        <!-- 上半部：横向筹码峰分布直方图 Canvas -->
+                        <div class="chip-canvas-wrap">
+                            <div class="chip-scale-top">
+                                <div class="chip-legend-group">
+                                    <span class="chip-legend-pill"><span class="c-dot blue"></span> 套牢盘</span>
+                                    <span class="chip-legend-pill"><span class="c-dot red"></span> 获利盘</span>
+                                </div>
+                                <div class="chip-toolbar-group">
+                                    <button class="btn-chip-tool" onclick="zoomChipScale(1.2)" title="放大筹码峰 (滚轮上滚)">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </button>
+                                    <button class="btn-chip-tool" onclick="zoomChipScale(0.8)" title="缩小筹码峰 (滚轮下滚)">
+                                        <i class="fa-solid fa-minus"></i>
+                                    </button>
+                                    <button class="btn-chip-tool" id="btn-chip-focus" onclick="toggleChipFocusMode()" title="切换核心密集区 / 全景历史">
+                                        <span id="chip-focus-lbl">核心</span>
+                                    </button>
+                                    <span class="chip-scale-lbl text-cyan" id="chip-date-badge" style="font-size: 10px; font-weight: 700; margin-left: 4px;">最新筹码</span>
+                                </div>
+                            </div>
+                            <div class="chip-canvas-container" style="height: 220px; width: 100%; position: relative;">
+                                <canvas id="thsCanvasChips"></canvas>
+                                <div class="chip-zoom-hint" title="支持鼠标滚轮缩放与上下拖拽平移">
+                                    <i class="fa-solid fa-arrows-up-down"></i> 滚轮缩放/拖拽
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 筹码统计卡片 -->
+                        <div class="chip-stats-card">
+                            <div class="chip-data-grid">
+                                <div class="c-row">
+                                    <span class="c-lbl">收盘获利</span>
+                                    <span class="c-val text-red" id="chip-profit-ratio">44.72%</span>
+                                </div>
+                                <div class="c-row">
+                                    <span class="c-lbl">平均成本</span>
+                                    <span class="c-val text-amber" id="chip-avg-cost">¥10.20</span>
+                                </div>
+                                <div class="chip-section-divider"></div>
+                                <div class="c-row">
+                                    <span class="c-lbl">90% 筹码区间</span>
+                                    <span class="c-val" id="chip-90-range">8.84 - 11.80</span>
+                                </div>
+                                <div class="c-row">
+                                    <span class="c-lbl">90% 集中度</span>
+                                    <span class="c-val text-cyan" id="chip-90-conc">14.34%</span>
+                                </div>
+                                <div class="c-row">
+                                    <span class="c-lbl">70% 筹码区间</span>
+                                    <span class="c-val" id="chip-70-range">9.12 - 11.20</span>
+                                </div>
+                                <div class="c-row">
+                                    <span class="c-lbl">70% 集中度</span>
+                                    <span class="c-val text-cyan" id="chip-70-conc">9.80%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. 五档盘口 -->
+                    <div class="ths-orderbook-view" id="ths-orderbook-container" style="display: none;">
+                        <div class="ob-list sells" id="ths-sells-list"></div>
+                        <div class="ob-divider"><span id="ths-divider-price">现价: ¥10.02</span></div>
+                        <div class="ob-list buys" id="ths-buys-list"></div>
+                    </div>
+
+                    <!-- 3. 逐笔明细 -->
+                    <div class="ths-ticks-view" id="ths-ticks-container" style="display: none;">
+                        <div class="ticks-list-scroll" id="ths-ticks-list"></div>
+                    </div>
+
+                    <!-- 4. 模拟买卖点与交易复盘数据看板 -->
+                    <div class="ths-trades-view" id="ths-trades-container" style="display: none; padding: 10px; flex-direction: column; gap: 8px;">
+                        <div class="ths-tp-stats">
+                            <div class="ths-tp-stat-item">
+                                <span class="tp-lbl">累计买入</span>
+                                <span class="tp-val text-red" id="ths-tp-buy-count">0 次 / 0 股</span>
+                            </div>
+                            <div class="ths-tp-stat-item">
+                                <span class="tp-lbl">累计卖出</span>
+                                <span class="tp-val text-green" id="ths-tp-sell-count">0 次 / 0 股</span>
+                            </div>
+                            <div class="ths-tp-stat-item">
+                                <span class="tp-lbl">持仓均价</span>
+                                <span class="tp-val text-amber" id="ths-tp-avg-cost">¥0.00</span>
+                            </div>
+                            <div class="ths-tp-stat-item">
+                                <span class="tp-lbl">已实现盈亏</span>
+                                <span class="tp-val" id="ths-tp-realized-pnl">¥0.00</span>
+                            </div>
+                        </div>
+                        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 4px;">
+                            <i class="fa-solid fa-clock-rotate-left text-cyan"></i> 该标的历史买卖成交明细
+                        </div>
+                        <div class="ths-tp-list" id="ths-tp-list-container">
+                            <!-- JS 动态注入 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部操作栏 -->
+            <div class="ths-modal-footer">
+                <div class="ths-footer-meta text-muted">
+                    <span><i class="fa-solid fa-circle-info text-cyan"></i> 支持滚轮缩放、左右拖拽平移、筹码峰多空能量分析</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-outline btn-sm" id="ths-modal-fav-btn" onclick="toggleWatchlistFromModal()">
+                        <i class="fa-regular fa-star"></i> <span>加自选</span>
+                    </button>
+                    <button class="btn btn-outline btn-sm" onclick="quickShadowBuyFromModal()">
+                        <i class="fa-solid fa-cart-plus text-amber"></i> 模拟买入
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="startDeepAnalysisFromModal()">
+                        <i class="fa-solid fa-bolt"></i> 启动全景多智能体投研
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MCP 协议插件中心 Modal -->
+    <div class="modal-overlay" id="mcp-modal" style="display: none;">
+        <div class="modal-card glass-card mcp-modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-plug text-cyan"></i> MCP (Model Context Protocol) 插件服务中心</h3>
+                <button class="btn-close" onclick="closeMcpModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="mcp-status-card">
+                    <div class="m-stat"><span class="dot green"></span> <strong>服务状态:</strong> 运行就绪 (Ready)</div>
+                    <div class="m-stat"><i class="fa-solid fa-terminal text-cyan"></i> <strong>入口模块:</strong> <code>src/mcp_server.py</code></div>
+                </div>
+
+                <div class="mcp-section-title">📦 已暴露的量化投研工具集 (Tools):</div>
+                <div class="mcp-tools-list" id="mcp-tools-container">
+                    <div class="mcp-tool-item">
+                        <code>get_stock_quote</code>: 毫秒级获取股票实时五档行情、PE/PB估值、市值与基础指标
+                    </div>
+                    <div class="mcp-tool-item">
+                        <code>get_alpha_factors</code>: 计算 Vibe Alpha 因子多维打分矩阵（动量、估值、质量、情绪）
+                    </div>
+                    <div class="mcp-tool-item">
+                        <code>get_backtest_metrics</code>: 计算 60 日历史量化策略回测胜率、夏普比率与 PnL 走势
+                    </div>
+                    <div class="mcp-tool-item">
+                        <code>run_multi_agent_analysis</code>: 启动 LangGraph 6 节点多智能体全景选股投研推演
+                    </div>
+                </div>
+
+                <div class="mcp-section-title mt-16">⚙️ Cursor / Claude Desktop 接入配置 (JSON):</div>
+                <div class="code-block-box">
+                    <pre><code id="mcp-config-code">Loading config...</code></pre>
+                    <button class="btn-copy-code" onclick="copyMcpConfig()"><i class="fa-solid fa-copy"></i> 复制配置</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeMcpModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Key 设置 Modal -->
+    <div class="modal-overlay" id="settings-modal" style="display: none;">
+        <div class="modal-card glass-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-key text-amber"></i> API 密钥设置</h3>
+                <button class="btn-close" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>通义千问 DASHSCOPE_API_KEY (推荐)</label>
+                    <input type="password" id="dashscope-key-input" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
+                </div>
+                <div class="form-group">
+                    <label>OpenAI / DeepSeek API Key (可选)</label>
+                    <input type="password" id="openai-key-input" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
+                </div>
+                <div class="form-group">
+                    <label>API Base URL</label>
+                    <input type="text" id="apibase-input" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeSettingsModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveSettings()">保存配置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模拟交易下单弹窗 (Paper Trade Modal) -->
+    <div class="modal-overlay" id="paper-trade-modal" style="display: none;">
+        <div class="modal-card glass-card trade-modal-card">
+            <div class="trade-modal-header">
+                <h3><i class="fa-solid fa-bolt-lightning text-amber"></i> A 股模拟交易下单</h3>
+                <button class="btn-close" onclick="PaperTrading.closeTradeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="trade-modal-body">
+                <!-- 买卖方向切换 Tab -->
+                <div class="trade-side-tabs">
+                    <button class="trade-side-tab buy active" id="trade-tab-buy" onclick="PaperTrading.switchTradeSide('BUY')">
+                        <i class="fa-solid fa-cart-shopping"></i> 模拟买入
+                    </button>
+                    <button class="trade-side-tab sell" id="trade-tab-sell" onclick="PaperTrading.switchTradeSide('SELL')">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> 模拟卖出
+                    </button>
+                </div>
+
+                <!-- 股票概览条 -->
+                <div class="trade-stock-banner">
+                    <div class="stk-info">
+                        <span class="stk-name" id="trade-modal-name">贵州茅台</span>
+                        <span class="stk-code" id="trade-modal-code">600519.SH</span>
+                    </div>
+                    <div class="stk-quote">
+                        <div class="stk-price text-red" id="trade-modal-price">¥1,436.50</div>
+                        <div class="stk-pct text-muted" id="trade-available-badge">可用资金: ¥1,000,000</div>
+                    </div>
+                </div>
+
+                <!-- 委托价格输入 -->
+                <div class="trade-form-row">
+                    <label>
+                        <span>委托价格</span>
+                        <span class="meta" id="trade-price-label-meta">以当前委买/委卖价或指定价下单</span>
+                    </label>
+                    <div class="trade-input-group">
+                        <input type="number" step="0.01" id="trade-input-price" oninput="PaperTrading.onTradeInputChange()" placeholder="输入委托价格">
+                        <span class="input-unit">元</span>
+                    </div>
+                </div>
+
+                <!-- 委托股数输入 -->
+                <div class="trade-form-row">
+                    <label>
+                        <span>委托数量</span>
+                        <span class="meta" id="trade-shares-label-meta">A股整手 (1手=100股)</span>
+                    </label>
+                    <div class="trade-input-group">
+                        <input type="number" step="100" id="trade-input-shares" oninput="PaperTrading.onTradeInputChange()" placeholder="输入股数 (100的整数倍)">
+                        <span class="input-unit">股</span>
+                    </div>
+                    <!-- 快捷仓位比例胶囊 -->
+                    <div class="trade-fractions">
+                        <button type="button" class="fraction-btn" onclick="PaperTrading.setTradeFraction(0.25, this)">1/4 仓</button>
+                        <button type="button" class="fraction-btn" onclick="PaperTrading.setTradeFraction(0.50, this)">半仓 (50%)</button>
+                        <button type="button" class="fraction-btn" onclick="PaperTrading.setTradeFraction(0.75, this)">3/4 仓</button>
+                        <button type="button" class="fraction-btn" onclick="PaperTrading.setTradeFraction(1.00, this)">全仓 (100%)</button>
+                    </div>
+                    <!-- 快捷增减手数 -->
+                    <div style="display: flex; gap: 6px; margin-top: 2px;">
+                        <button type="button" class="fraction-btn" style="flex: 1; font-size: 11px; padding: 4px 0;" onclick="PaperTrading.addSharesStep(-100)">-100股</button>
+                        <button type="button" class="fraction-btn" style="flex: 1; font-size: 11px; padding: 4px 0;" onclick="PaperTrading.addSharesStep(100)">+100股</button>
+                        <button type="button" class="fraction-btn" style="flex: 1; font-size: 11px; padding: 4px 0;" onclick="PaperTrading.addSharesStep(500)">+500股</button>
+                        <button type="button" class="fraction-btn" style="flex: 1; font-size: 11px; padding: 4px 0;" onclick="PaperTrading.addSharesStep(1000)">+1000股</button>
+                    </div>
+                </div>
+
+                <!-- 费用与资金汇总卡片 -->
+                <div class="trade-summary-card">
+                    <div class="sm-row">
+                        <span>预估成交金额:</span>
+                        <span class="font-mono text-cyan" id="trade-estimate-amount">¥0.00</span>
+                    </div>
+                    <div class="sm-row">
+                        <span>预估税费 (万2.5佣金/千1印花税):</span>
+                        <span class="font-mono" id="trade-estimate-fee">¥5.00</span>
+                    </div>
+                    <div class="sm-row total">
+                        <span>所需支付总资金 / 预估回笼:</span>
+                        <span class="font-mono text-amber" id="trade-estimate-total">¥0.00</span>
+                    </div>
+                </div>
+
+                <!-- 确认下单按钮 -->
+                <button class="trade-submit-btn buy" id="trade-submit-btn" onclick="PaperTrading.submitTrade()">
+                    <i class="fa-solid fa-cart-shopping"></i> 确认买入
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 初始本金配置与重置弹窗 (Initial Capital Modal) -->
+    <div class="modal-overlay" id="paper-capital-modal" style="display: none;">
+        <div class="modal-card glass-card capital-modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-coins text-amber"></i> 模拟盘初始本金设置与重置</h3>
+                <button class="btn-close" onclick="PaperTrading.closeCapitalModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>设置初始本金 (人民币):</label>
+                    <input type="number" id="paper-capital-input" value="1000000" step="10000" placeholder="如 1000000">
+                </div>
+                <!-- 快捷预设按钮 -->
+                <div class="capital-presets">
+                    <button type="button" class="capital-preset-btn" data-amount="100000" onclick="PaperTrading.setCapitalPreset(100000, this)">10万</button>
+                    <button type="button" class="capital-preset-btn" data-amount="500000" onclick="PaperTrading.setCapitalPreset(500000, this)">50万</button>
+                    <button type="button" class="capital-preset-btn" data-amount="1000000" onclick="PaperTrading.setCapitalPreset(1000000, this)">100万</button>
+                    <button type="button" class="capital-preset-btn" data-amount="5000000" onclick="PaperTrading.setCapitalPreset(5000000, this)">500万</button>
+                </div>
+                <div class="form-group mt-12" style="display: flex; align-items: center; gap: 10px; background: var(--bg-card-sub, #f8fafc); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color, #e2e8f0);">
+                    <input type="checkbox" id="paper-capital-reset-check" checked style="width: 18px; height: 18px; cursor: pointer; accent-color: #0284c7;">
+                    <label for="paper-capital-reset-check" style="margin: 0; cursor: pointer; color: var(--text-main, #0f172a); font-size: 13px; font-weight: 600;">
+                        <i class="fa-solid fa-trash-can text-amber"></i> 同时清空现有持仓与所有历史成交流水（重置账户）
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="PaperTrading.closeCapitalModal()">取消</button>
+                <button class="btn btn-primary" onclick="PaperTrading.submitCapitalInit()">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时 AI 盯盘哨兵面板 Modal (AI Sentinel Modal) -->
+    <div class="modal-overlay" id="sentinel-modal" style="display: none;">
+        <div class="modal-card glass-card sentinel-modal-card">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-tower-broadcast text-green" style="font-size: 20px;"></i>
+                    <div>
+                        <h3 style="margin: 0; font-size: 16px;">AI 实时盯盘与买卖点决策哨兵</h3>
+                        <div style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Real-time AI Market Sentinel & Autonomous Trader</div>
+                    </div>
+                </div>
+                <button class="btn-close" onclick="closeSentinelModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body sentinel-modal-body">
+                <!-- 顶部控制条 (Control Bar) -->
+                <div class="sentinel-control-bar">
+                    <div class="ctrl-left">
+                        <span class="sentinel-badge-status" id="sentinel-ctrl-status">
+                            <span class="sentinel-live-dot" id="sentinel-body-dot"></span>
+                            <span id="sentinel-status-text">待机中</span>
+                        </span>
+                        <div class="sentinel-mode-switch">
+                            <button type="button" class="mode-pill active" id="sentinel-mode-alert" onclick="setSentinelMode('ALERT_ONLY')">
+                                <i class="fa-solid fa-bell"></i> 信号预警模式
+                            </button>
+                            <button type="button" class="mode-pill" id="sentinel-mode-auto" onclick="setSentinelMode('AUTOPILOT')">
+                                <i class="fa-solid fa-robot text-amber"></i> 全自动托管模拟下单
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ctrl-right">
+                        <button class="btn btn-sm btn-primary" id="btn-toggle-sentinel" onclick="toggleSentinelState()">
+                            <i class="fa-solid fa-play"></i> 启动 AI 盯盘
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 盯盘参数与标的池配置折叠卡 -->
+                <div class="sentinel-config-strip">
+                    <div class="cfg-item">
+                        <label>盯盘频率:</label>
+                        <select id="sentinel-interval-select" onchange="saveSentinelConfigQuick()">
+                            <option value="2">2 秒 / 次 (高频极速)</option>
+                            <option value="4" selected>4 秒 / 次 (标准推荐)</option>
+                            <option value="10">10 秒 / 次 (平稳省流)</option>
+                        </select>
+                    </div>
+                    <div class="cfg-item">
+                        <label>动态止盈:</label>
+                        <div class="cfg-input-group">
+                            <input type="number" id="sentinel-tp-input" value="3.5" step="0.5" onchange="saveSentinelConfigQuick()">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    <div class="cfg-item">
+                        <label>硬性止损:</label>
+                        <div class="cfg-input-group">
+                            <input type="number" id="sentinel-sl-input" value="2.0" step="0.5" onchange="saveSentinelConfigQuick()">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    <div class="cfg-item flex-1">
+                        <label>监控标的池:</label>
+                        <input type="text" id="sentinel-symbols-input" placeholder="输入股票代码，逗号隔开，如 002582,600519,300750" onchange="saveSentinelConfigQuick()">
+                    </div>
+                </div>
+
+                <!-- 下方两栏：左侧监控池列表，右侧实时 AI 买卖决策流 -->
+                <div class="sentinel-main-grid">
+                    <!-- 左侧：正在监控的标的卡片 -->
+                    <div class="sentinel-targets-panel">
+                        <div class="panel-subtitle">
+                            <span><i class="fa-solid fa-binoculars text-cyan"></i> 实时监控标的 (<span id="sentinel-target-count">0</span> 只自选股)</span>
+                            <button class="btn-xs-link" onclick="syncWatchlistToSentinel()"><i class="fa-solid fa-arrows-rotate"></i> 刷新自选股</button>
+                        </div>
+                        <div class="sentinel-target-list" id="sentinel-target-list">
+                            <!-- 动态注入监控标的卡片 -->
+                        </div>
+                    </div>
+
+                    <!-- 右侧：实时微观看板与买卖决策流 (Live Sentinel Workspace & Feed) -->
+                    <div class="sentinel-feed-panel">
+                        <!-- 选定个股微观看板容器 (In-Place 0延迟无感刷新) -->
+                        <div id="sentinel-stock-board"></div>
+
+                        <!-- 实时决策流标题与列表 -->
+                        <div class="sentinel-feed-section-header">
+                            <span><i class="fa-solid fa-robot text-cyan"></i> AI 实时买卖决策与信号流</span>
+                            <span class="text-muted font-mono text-11" id="sentinel-feed-count">0 条已生成决策</span>
+                        </div>
+                        <div class="sentinel-feed-list" id="sentinel-feed-list">
+                            <div class="sentinel-empty-feed">
+                                <i class="fa-solid fa-radar fa-spin-pulse text-cyan" style="font-size: 24px; margin-bottom: 8px;"></i>
+                                <div style="font-weight: 600;">AI 盯盘哨兵已就绪，正在静默监测微观分时量价、均线与筹码异动...</div>
+                                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px;">（您可以点击上方【⚡ 即刻请求 AI 哨兵研判买卖点】立即获取深度推演）</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-shield-halved text-cyan"></i> 搭载多因子微观量化触发器 + LLM 毫秒仲裁决策脑
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="closeSentinelModal()">完成并保持后台盯盘</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模块化脚本加载 -->
+    <script src="/static/js/paper_trading.js?v=2.3.0"></script>
+    <script src="/static/app.js?v=2.3.0"></script>
+</body>
+</html>

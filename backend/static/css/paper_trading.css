@@ -1,0 +1,849 @@
+/* ==========================================================================
+   static/css/paper_trading.css
+   专业级 A 股模拟交易 (Paper Trading) 主题自适应现代化样式 (雪球白 / 暗夜黑双模式)
+   ========================================================================== */
+
+/* 1. 模态框通用遮罩层 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: ptOverlayFadeIn 0.2s ease-out;
+}
+
+@keyframes ptOverlayFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ptCardPopIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* 2. 模拟交易下单弹窗 (Trade Modal) */
+.trade-modal-card {
+    max-width: 480px;
+    width: 92%;
+    border-radius: 18px;
+    padding: 0;
+    overflow: hidden;
+    animation: ptCardPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    
+    /* 默认亮白模式 (Default Light Theme) */
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.05);
+    color: #1e293b;
+}
+
+/* 暗色模式覆盖 (Dark Theme) */
+body.dark-theme .trade-modal-card {
+    background: linear-gradient(150deg, #182238 0%, #0d1321 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 189, 248, 0.08);
+    color: #f8fafc;
+}
+
+/* 弹窗头部 */
+.trade-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 22px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+body.dark-theme .trade-modal-header {
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.trade-modal-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.dark-theme .trade-modal-header h3 {
+    color: #f8fafc;
+}
+
+.trade-modal-header .btn-close {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+body.dark-theme .trade-modal-header .btn-close {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #94a3b8;
+}
+
+.trade-modal-header .btn-close:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+    transform: rotate(90deg);
+}
+
+.trade-modal-body {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 买入 / 卖出 分段选择器 */
+.trade-side-tabs {
+    display: flex;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    gap: 6px;
+}
+
+body.dark-theme .trade-side-tabs {
+    background: rgba(10, 15, 28, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.trade-side-tab {
+    flex: 1;
+    text-align: center;
+    padding: 9px 0;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 9px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.trade-side-tab:hover {
+    color: #1e293b;
+}
+
+body.dark-theme .trade-side-tab:hover {
+    color: #f8fafc;
+}
+
+.trade-side-tab.buy.active {
+    background: linear-gradient(135deg, #eb3323 0%, #dc2626 100%);
+    color: #ffffff;
+    box-shadow: 0 3px 12px rgba(235, 51, 35, 0.35);
+}
+
+.trade-side-tab.sell.active {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff;
+    box-shadow: 0 3px 12px rgba(5, 150, 105, 0.35);
+}
+
+/* 股票概览条 */
+.trade-stock-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+body.dark-theme .trade-stock-banner {
+    background: rgba(30, 41, 67, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.trade-stock-banner .stk-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+body.dark-theme .trade-stock-banner .stk-name {
+    color: #ffffff;
+}
+
+.trade-stock-banner .stk-code {
+    font-size: 11px;
+    color: #0284c7;
+    background: rgba(2, 132, 199, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+}
+
+body.dark-theme .trade-stock-banner .stk-code {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.15);
+}
+
+.trade-stock-banner .stk-price {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.trade-stock-banner .stk-pct {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+body.dark-theme .trade-stock-banner .stk-pct {
+    color: #94a3b8;
+}
+
+/* 表单输入组 */
+.trade-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.trade-form-row label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+body.dark-theme .trade-form-row label {
+    color: #cbd5e1;
+}
+
+.trade-form-row label .meta {
+    color: #0284c7;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+body.dark-theme .trade-form-row label .meta {
+    color: #38bdf8;
+}
+
+.trade-input-group {
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.trade-input-group input {
+    width: 100%;
+    padding: 10px 38px 10px 14px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    color: #0f172a;
+    font-size: 15px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    outline: none;
+    transition: all 0.2s;
+}
+
+body.dark-theme .trade-input-group input {
+    background: rgba(10, 16, 30, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+.trade-input-group input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+body.dark-theme .trade-input-group input:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.trade-input-group .input-unit {
+    position: absolute;
+    right: 12px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+body.dark-theme .trade-input-group .input-unit {
+    color: #94a3b8;
+}
+
+/* 快捷比例与步进胶囊 */
+.trade-fractions {
+    display: flex;
+    gap: 6px;
+}
+
+.fraction-btn {
+    flex: 1;
+    padding: 6px 0;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+}
+
+body.dark-theme .fraction-btn {
+    background: rgba(30, 41, 67, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+
+.fraction-btn:hover {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0284c7;
+}
+
+body.dark-theme .fraction-btn:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #38bdf8;
+}
+
+.fraction-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+    font-weight: 700;
+}
+
+body.dark-theme .fraction-btn.active {
+    background: #38bdf8;
+    color: #0b1120;
+    border-color: #38bdf8;
+    font-weight: 700;
+}
+
+/* 费用明细清单 */
+.trade-summary-card {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 12px 16px;
+    border: 1px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+body.dark-theme .trade-summary-card {
+    background: rgba(10, 16, 30, 0.6);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.trade-summary-card .sm-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #64748b;
+}
+
+body.dark-theme .trade-summary-card .sm-row {
+    color: #94a3b8;
+}
+
+.trade-summary-card .sm-row.total {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+    margin-top: 2px;
+}
+
+body.dark-theme .trade-summary-card .sm-row.total {
+    color: #f8fafc;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 下单确认按钮 */
+.trade-submit-btn {
+    width: 100%;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.3px;
+}
+
+.trade-submit-btn.buy {
+    background: linear-gradient(135deg, #eb3323 0%, #dc2626 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(235, 51, 35, 0.35);
+}
+
+.trade-submit-btn.buy:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.trade-submit-btn.sell {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+}
+
+.trade-submit-btn.sell:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.trade-submit-btn:disabled, .trade-submit-btn.disabled {
+    background: #cbd5e1 !important;
+    color: #64748b !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+body.dark-theme .trade-submit-btn:disabled, body.dark-theme .trade-submit-btn.disabled {
+    background: rgba(51, 65, 85, 0.5) !important;
+    color: #64748b !important;
+}
+
+/* 3. 初始本金配置弹窗 (Capital Modal) */
+.capital-modal-card {
+    max-width: 440px;
+    width: 92%;
+    border-radius: 18px;
+    padding: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+    color: #1e293b;
+}
+
+body.dark-theme .capital-modal-card {
+    background: linear-gradient(150deg, #182238 0%, #0d1321 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    color: #f8fafc;
+}
+
+.capital-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 8px 0 14px 0;
+}
+
+.capital-preset-btn {
+    padding: 9px 0;
+    text-align: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+body.dark-theme .capital-preset-btn {
+    background: rgba(30, 41, 67, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+
+.capital-preset-btn:hover {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0284c7;
+}
+
+body.dark-theme .capital-preset-btn:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    color: #38bdf8;
+}
+
+.capital-preset-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    font-weight: 700;
+    border-color: #0284c7;
+}
+
+body.dark-theme .capital-preset-btn.active {
+    background: #38bdf8;
+    color: #0b1120;
+    font-weight: 700;
+    border-color: #38bdf8;
+}
+
+/* 4. 模拟盘工作台样式 */
+.shadow-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.s-stat-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+body.dark-theme .s-stat-card {
+    background: linear-gradient(145deg, rgba(25, 36, 60, 0.5) 0%, rgba(15, 22, 38, 0.7) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.s-stat-card:hover {
+    border-color: #0284c7;
+    transform: translateY(-2px);
+}
+
+body.dark-theme .s-stat-card:hover {
+    border-color: rgba(56, 189, 248, 0.3);
+}
+
+.s-stat-card .s-lbl {
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.dark-theme .s-stat-card .s-lbl {
+    color: #94a3b8;
+}
+
+.s-stat-card .s-val {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.paper-actions-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+body.dark-theme .paper-actions-bar {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.paper-tabs-nav {
+    display: flex;
+    gap: 6px;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+}
+
+body.dark-theme .paper-tabs-nav {
+    background: rgba(10, 16, 30, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.paper-tabs-nav button {
+    padding: 6px 14px;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.paper-tabs-nav button.active {
+    background: #ffffff;
+    color: #0284c7;
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+body.dark-theme .paper-tabs-nav button.active {
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    box-shadow: none;
+}
+
+/* 5. Toast 提示组件 */
+.pt-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #0f172a;
+    border: 1px solid #38bdf8;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(56, 189, 248, 0.2);
+    color: #f8fafc;
+    padding: 10px 22px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 100000;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pt-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.pt-toast.success i {
+    color: #10b981;
+}
+
+.pt-toast.error {
+    border-color: #ef4444;
+}
+
+.pt-toast.error i {
+    color: #ef4444;
+}
+
+/* 6. 表格专业排版 (Quant Table) */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.quant-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+    background: transparent;
+}
+
+.quant-table thead {
+    display: table-header-group;
+}
+
+.quant-table thead tr {
+    display: table-row;
+    background: #f8fafc;
+    border-bottom: 1.5px solid #e2e8f0;
+}
+
+body.dark-theme .quant-table thead tr {
+    background: rgba(15, 23, 42, 0.6);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.quant-table th {
+    display: table-cell;
+    padding: 12px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #475569;
+    text-align: left;
+    white-space: nowrap;
+    border: none;
+}
+
+body.dark-theme .quant-table th {
+    color: #94a3b8;
+}
+
+.quant-table tbody {
+    display: table-row-group;
+}
+
+.quant-table tbody tr {
+    display: table-row;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.15s ease;
+}
+
+body.dark-theme .quant-table tbody tr {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.quant-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+body.dark-theme .quant-table tbody tr:hover {
+    background: rgba(30, 41, 67, 0.3);
+}
+
+.quant-table td {
+    display: table-cell;
+    padding: 12px 16px;
+    color: #1e293b;
+    vertical-align: middle;
+    font-size: 13px;
+    border: none;
+}
+
+body.dark-theme .quant-table td {
+    color: #f8fafc;
+}
+
+/* 7. 分时/K线走势图买卖点气泡与指标看板样式 (Trade Points Markers & Dashboard) */
+.ths-trade-points-dashboard {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.dark-theme .ths-trade-points-dashboard {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ths-tp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+body.dark-theme .ths-tp-header {
+    color: #f8fafc;
+}
+
+.ths-tp-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: #ffffff;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    font-size: 12px;
+}
+
+body.dark-theme .ths-tp-stats {
+    background: rgba(10, 16, 30, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ths-tp-stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ths-tp-stat-item .tp-lbl {
+    font-size: 11px;
+    color: #64748b;
+}
+
+body.dark-theme .ths-tp-stat-item .tp-lbl {
+    color: #94a3b8;
+}
+
+.ths-tp-stat-item .tp-val {
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.ths-tp-list {
+    max-height: 140px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ths-tp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    background: #ffffff;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    font-size: 12px;
+}
+
+body.dark-theme .ths-tp-row {
+    background: rgba(20, 28, 48, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+}
