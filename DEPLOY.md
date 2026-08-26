@@ -89,29 +89,83 @@ nohup python3 start.py > logs/app.log 2>&1 &
 
 ---
 
-## 方式三：Docker / Docker Compose 容器化部署
+## 方式三：Docker / Docker Compose 全栈容器化部署 (推荐生产与服务器部署)
 
-如果您习惯使用 Docker 部署，项目已预置 `Dockerfile` 与 `docker-compose.yml`：
+### 1. Docker 环境依赖要求
+- **Docker Engine**: 20.10.0 及以上
+- **Docker Compose**: v2.0.0 及以上
+- **安装指引**：
+  - **Windows / macOS**：直接安装并运行 [Docker Desktop](https://www.docker.com/products/docker-desktop/) 即可；
+  - **Linux (Ubuntu / Debian / CentOS)**：安装官方 Docker：
+    ```bash
+    curl -fsSL https://get.docker.com | bash -s docker
+    sudo systemctl enable --now docker
+    ```
 
-### 1. 启动容器
+### 2. 全栈一键拉起 (trading-AGENT + MySQL 8.0 自动互联)
+项目预置的 `docker-compose.yml` 会自动编排 **MySQL 8.0 高性能缓存容器** 与 **trading-AGENT 应用主容器**，并设置了健康检查依赖：
+
 ```bash
-# 启动并在后台运行
+# 启动并在后台运行全栈服务 (自动拉取镜像并编译)
 docker-compose up -d --build
 ```
+- 服务启动后，自动暴露：
+  - 前端与 API 服务：`http://localhost:8000`
+  - MySQL 8.0 数据库端口：`localhost:3306` (默认用户名 `root`，密码 `123456`)
 
-### 2. 检查运行状态与日志
+### 3. 常用维护指令
 ```bash
+# 检查运行状态
 docker-compose ps
-docker-compose logs -f trading-agent
-```
 
-### 3. 停止与重启
-```bash
-# 停止容器
+# 实时查看全栈或特定容器日志
+docker-compose logs -f
+docker-compose logs -f trading-agent
+docker-compose logs -f mysql
+
+# 停止全栈服务 (保留数据库数据卷)
 docker-compose down
 
-# 重启服务
+# 重启全栈服务
 docker-compose restart
+```
+
+---
+
+## 🗄️ 数据库配置说明 (Database Configuration)
+
+系统采用**双引擎自适应存储设计**，支持以下两种模式：
+
+### 模式 A：轻量零配置模式 (默认 · 免装数据库 · 即开即用)
+- **适用场景**：个人开发者、快速试用、轻量学习与演示；
+- **无需安装任何数据库软件**（如 MySQL）；
+- 系统自动使用**高速内存缓存 + 本地 JSON 文件持久化**（数据存放在 `backend/data/` 目录），自动创建并管理，开箱即用。
+
+### 模式 B：生产级 MySQL 8.0/9.x 高速持久化模式 (可选 · 推荐生产部署)
+- **适用场景**：长期运行、需要缓存股票自上市(IPO)至今的全量历史 K 线、分时数据与多账户模拟交易记录；
+- **自动化建库建表**：系统内置 `stock_db.py` 自动化引导程序。启动服务时，系统会自动检测并执行 `CREATE DATABASE IF NOT EXISTS trading_agent` 以及自动初始化所有数据表结构，**无需手动导入任何 SQL 脚本**；
+
+#### 选项 1：使用 Docker 独立启动 MySQL 8.0（配合本地 Python 启动）
+如果您在本地开发，想使用 Docker 快速拉起一个独立的 MySQL 数据库，只需在终端运行一条命令：
+```bash
+docker run -d \
+  --name trading-agent-mysql \
+  -p 3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=123456 \
+  -e MYSQL_DATABASE=trading_agent \
+  -v trading_mysql_data:/var/lib/mysql \
+  --restart unless-stopped \
+  mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+```
+
+#### 选项 2：配置已有 MySQL
+在 `.env` 中配置您的 MySQL 连接参数即可：
+```ini
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=your_password
+MYSQL_DATABASE=trading_agent
 ```
 
 ---

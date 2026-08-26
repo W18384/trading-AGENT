@@ -11,6 +11,8 @@ backend/.env
 backend/.env.*
 .env.local
 .env.production
+!.env.example
+!backend/.env.example
 
 # 2. 用户本地数据与模拟交易个人资产
 backend/data/*.json

@@ -1,11 +1,33 @@
 # ==============================================================================
-# trading-AGENT Docker Compose 编排文件
-# 一键启动：docker-compose up -d --build
+# trading-AGENT Docker Compose 全栈编排文件 (后端服务 + MySQL 8.0 高性能缓存)
+# 一键拉起：docker-compose up -d --build
 # ==============================================================================
 
 version: '3.8'
 
 services:
+  # 1. MySQL 8.0 数据库服务 (可选高速缓存引擎)
+  mysql:
+    image: mysql:8.0
+    container_name: trading-agent-mysql
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_DATABASE=trading_agent
+      - TZ=Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # 2. trading-AGENT 主服务 (FastAPI + LangGraph + 静态前端)
   trading-agent:
     build:
       context: .
@@ -14,8 +36,16 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
     environment:
       - TZ=Asia/Shanghai
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=123456
+      - MYSQL_DATABASE=trading_agent
       - LLM_MODEL=qwen-max
       - OPENAI_API_BASE=https://dashscope.aliyuncs.com/compatible-mode/v1
     volumes:
@@ -28,3 +58,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+volumes:
+  mysql_data:
+    driver: local
